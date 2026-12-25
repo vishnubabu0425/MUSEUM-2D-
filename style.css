@@ -311,10 +311,16 @@ body {
   position: absolute;
   bottom: 2px;
   right: 3px;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   background: rgba(15, 23, 42, 0.85);
   border-radius: 4px;
   padding: 0 3px;
+  animation: visitor-hop 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes visitor-hop {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-2px); }
 }
 
 .tile .litter-badge {

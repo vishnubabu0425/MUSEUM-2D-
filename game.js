@@ -69,6 +69,8 @@ const LEVELS = [
   },
 ];
 
+const VISITOR_ICONS = ["🧑", "👩", "👨", "👧", "👴", "👩‍🎨", "🧑‍🎓"];
+
 let currentLevelIndex = 0;
 let state = {};
 let selectedTool = "fossil";
@@ -204,7 +206,8 @@ function renderGrid() {
       if (cell.visitors > 0) {
         const v = document.createElement("span");
         v.className = "visitors-badge";
-        v.textContent = `🧑${cell.visitors > 1 ? cell.visitors : ""}`;
+        const icon = cell.visitorIcon || "🧑";
+        v.textContent = `${icon}${cell.visitors > 1 ? cell.visitors : ""}`;
         tile.appendChild(v);
       }
 
@@ -300,11 +303,13 @@ function gameTick() {
   const lvl = LEVELS[currentLevelIndex];
   state.timeLeft--;
 
-  // Spawn visitors
+  // Spawn visitors with diverse characters
   if (Math.random() < lvl.spawnRate) {
+    const icon = VISITOR_ICONS[Math.floor(Math.random() * VISITOR_ICONS.length)];
     state.visitors.push({
       r: state.entrance.r,
       c: state.entrance.c,
+      icon,
       stepsLeft: 8 + Math.floor(Math.random() * 6),
     });
     state.budget += state.ticketPrice;
@@ -314,20 +319,45 @@ function gameTick() {
   for (let r = 0; r < lvl.rows; r++) {
     for (let c = 0; c < lvl.cols; c++) {
       state.grid[r][c].visitors = 0;
+      state.grid[r][c].visitorIcon = null;
     }
   }
 
-  // Move visitors (avoiding walls)
+  // Move visitors toward nearby exhibits (avoiding walls)
   for (let i = state.visitors.length - 1; i >= 0; i--) {
     const v = state.visitors[i];
-    const dr = Math.floor(Math.random() * 3) - 1;
-    const dc = Math.floor(Math.random() * 3) - 1;
-    const nr = Math.max(0, Math.min(lvl.rows - 1, v.r + dr));
-    const nc = Math.max(0, Math.min(lvl.cols - 1, v.c + dc));
-    if (state.grid[nr][nc].type !== "wall") {
-      v.r = nr;
-      v.c = nc;
+    let bestR = v.r;
+    let bestC = v.c;
+    let foundExhibit = false;
+
+    for (let dr = -1; dr <= 1 && !foundExhibit; dr++) {
+      for (let dc = -1; dc <= 1 && !foundExhibit; dc++) {
+        const nr = v.r + dr;
+        const nc = v.c + dc;
+        if (nr >= 0 && nr < lvl.rows && nc >= 0 && nc < lvl.cols) {
+          const itemKey = state.grid[nr][nc].item;
+          if (itemKey && CATALOG[itemKey].category === "exhibit" && Math.random() < 0.6) {
+            bestR = nr;
+            bestC = nc;
+            foundExhibit = true;
+          }
+        }
+      }
     }
+
+    if (!foundExhibit) {
+      const dr = Math.floor(Math.random() * 3) - 1;
+      const dc = Math.floor(Math.random() * 3) - 1;
+      const nr = Math.max(0, Math.min(lvl.rows - 1, v.r + dr));
+      const nc = Math.max(0, Math.min(lvl.cols - 1, v.c + dc));
+      if (state.grid[nr][nc].type !== "wall") {
+        bestR = nr;
+        bestC = nc;
+      }
+    }
+
+    v.r = bestR;
+    v.c = bestC;
     v.stepsLeft--;
 
     const cell = state.grid[v.r][v.c];
@@ -340,6 +370,7 @@ function gameTick() {
       state.visitorsServed++;
     } else {
       cell.visitors++;
+      cell.visitorIcon = v.icon;
     }
   }
 
