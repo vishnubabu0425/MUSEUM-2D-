@@ -368,5 +368,40 @@ document.getElementById("btn-restart").addEventListener("click", () => initLevel
 document.getElementById("modal-retry").addEventListener("click", () => initLevel(currentLevelIndex));
 document.getElementById("modal-next").addEventListener("click", () => initLevel(currentLevelIndex + 1));
 
+// Main Menu Navigation
+const mainMenu = document.getElementById("main-menu");
+const menuHome = document.getElementById("menu-home");
+const menuLevelSelect = document.getElementById("menu-level-select");
+const menuInstructions = document.getElementById("menu-instructions-panel");
+const menuExit = document.getElementById("menu-exit-panel");
+
+function showMenuPanel(panel) {
+  [menuHome, menuLevelSelect, menuInstructions, menuExit].forEach((p) => p.classList.add("hidden"));
+  panel.classList.remove("hidden");
+}
+
+function startGameAtLevel(index) {
+  mainMenu.classList.add("hidden");
+  initLevel(index);
+}
+
+document.getElementById("menu-play").addEventListener("click", () => startGameAtLevel(0));
+document.getElementById("menu-levels").addEventListener("click", () => showMenuPanel(menuLevelSelect));
+document.getElementById("menu-instructions").addEventListener("click", () => showMenuPanel(menuInstructions));
+document.getElementById("menu-exit").addEventListener("click", () => showMenuPanel(menuExit));
+
+document.querySelectorAll("[data-level]").forEach((btn) => {
+  btn.addEventListener("click", () => startGameAtLevel(Number(btn.dataset.level)));
+});
+
+document.querySelectorAll(".back-to-menu").forEach((btn) => {
+  btn.addEventListener("click", () => showMenuPanel(menuHome));
+});
+
+document.getElementById("btn-menu").addEventListener("click", () => {
+  if (tickTimer) clearInterval(tickTimer);
+  showMenuPanel(menuHome);
+  mainMenu.classList.remove("hidden");
+});
+
 buildToolButtons();
-initLevel(0);
