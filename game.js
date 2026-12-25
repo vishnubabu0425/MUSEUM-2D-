@@ -114,6 +114,7 @@ function initLevel(index) {
     entrance,
     manager: { r: entrance.r, c: entrance.c + 1, walking: false },
     obstacles: (lvl.obstacles || []).map((o) => ({ ...o })),
+    bonusesEarned: { variety: false, themed: false, hospitality: false },
   };
 
   document.getElementById("level-title").textContent = lvl.title;
@@ -318,8 +319,55 @@ function handleTileClick(r, c) {
   state.budget -= item.cost;
   cell.item = selectedTool;
   logEvent(`Placed ${item.name} (-$${item.cost}).`);
+  evaluateArrangements();
   renderGrid();
   updateHUD();
+}
+
+function evaluateArrangements() {
+  const lvl = LEVELS[currentLevelIndex];
+  const subTypeCounts = {};
+  let hospitalityFound = false;
+
+  for (let r = 0; r < lvl.rows; r++) {
+    for (let c = 0; c < lvl.cols; c++) {
+      const key = state.grid[r][c].item;
+      if (!key) continue;
+      const item = CATALOG[key];
+      if (item.category === "exhibit" && item.subType) {
+        subTypeCounts[item.subType] = (subTypeCounts[item.subType] || 0) + 1;
+        [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([dr, dc]) => {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < lvl.rows && nc >= 0 && nc < lvl.cols) {
+            const adj = state.grid[nr][nc].item;
+            if (adj === "bench" || adj === "kiosk") hospitalityFound = true;
+          }
+        });
+      }
+    }
+  }
+
+  if (!state.bonusesEarned.themed && Object.values(subTypeCounts).some((n) => n >= 2)) {
+    state.bonusesEarned.themed = true;
+    state.budget += 150;
+    state.satisfaction = Math.min(100, state.satisfaction + 4);
+    logEvent("🏆 Arrangement Bonus [Themed Gallery]: +$150 & +4% Satisfaction!");
+  }
+
+  if (!state.bonusesEarned.variety && Object.keys(subTypeCounts).length >= 3) {
+    state.bonusesEarned.variety = true;
+    state.budget += 200;
+    state.satisfaction = Math.min(100, state.satisfaction + 5);
+    logEvent("🏆 Arrangement Bonus [Curator's Variety]: +$200 & +5% Satisfaction!");
+  }
+
+  if (!state.bonusesEarned.hospitality && hospitalityFound) {
+    state.bonusesEarned.hospitality = true;
+    state.budget += 100;
+    state.satisfaction = Math.min(100, state.satisfaction + 3);
+    logEvent("🏆 Arrangement Bonus [Visitor Hospitality]: +$100 & +3% Satisfaction!");
+  }
 }
 
 function gameTick() {
