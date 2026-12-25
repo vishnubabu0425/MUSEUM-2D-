@@ -118,10 +118,23 @@
         Goal: Reach <strong>75% Satisfaction</strong> &amp; serve <strong>15 Visitors</strong>
       </div>
       <div id="museum-grid" class="museum-grid"></div>
+      <div class="manager-controls">
+        <div class="dpad">
+          <button class="dpad-btn" data-move="-1,0" title="Move Up (W / ↑)">▲</button>
+          <div class="dpad-row">
+            <button class="dpad-btn" data-move="0,-1" title="Move Left (A / ←)">◀</button>
+            <button class="dpad-btn dpad-action" id="btn-manager-place" title="Place / Clean (Space)">✦</button>
+            <button class="dpad-btn" data-move="0,1" title="Move Right (D / →)">▶</button>
+          </div>
+          <button class="dpad-btn" data-move="1,0" title="Move Down (S / ↓)">▼</button>
+        </div>
+        <span class="hint">Move Manager: <strong>WASD / Arrows</strong> · Place/Clean: <strong>Space</strong> or Click</span>
+      </div>
       <div class="legend">
         <span>🚪 Entrance</span>
+        <span>🧑‍💼 Manager (You)</span>
         <span>🧑 Visitor</span>
-        <span>🧹 Litter (click to clean or hire Janitor)</span>
+        <span>🧹 Litter</span>
       </div>
     </section>
 

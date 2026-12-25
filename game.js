@@ -96,6 +96,7 @@ function initLevel(index) {
     grid,
     visitors: [],
     entrance,
+    manager: { r: entrance.r, c: entrance.c + 1, walking: false },
   };
 
   document.getElementById("level-title").textContent = lvl.title;
@@ -172,6 +173,13 @@ function renderGrid() {
         v.className = "visitors-badge";
         v.textContent = `🧑${cell.visitors > 1 ? cell.visitors : ""}`;
         tile.appendChild(v);
+      }
+
+      if (state.manager && state.manager.r === r && state.manager.c === c) {
+        const m = document.createElement("span");
+        m.className = "manager-avatar" + (state.manager.walking ? " walking" : "");
+        m.textContent = "🧑‍💼";
+        tile.appendChild(m);
       }
 
       tile.addEventListener("click", () => handleTileClick(r, c));
@@ -402,6 +410,61 @@ document.getElementById("btn-menu").addEventListener("click", () => {
   if (tickTimer) clearInterval(tickTimer);
   showMenuPanel(menuHome);
   mainMenu.classList.remove("hidden");
+});
+
+function moveManager(dr, dc) {
+  if (!state.manager || state.paused || !mainMenu.classList.contains("hidden")) return;
+  const lvl = LEVELS[currentLevelIndex];
+  const nr = state.manager.r + dr;
+  const nc = state.manager.c + dc;
+  if (nr < 0 || nr >= lvl.rows || nc < 0 || nc >= lvl.cols) return;
+  if (state.grid[nr][nc].type === "wall") return;
+
+  state.manager.r = nr;
+  state.manager.c = nc;
+  state.manager.walking = true;
+
+  if (state.grid[nr][nc].litter) {
+    state.grid[nr][nc].litter = false;
+    logEvent("Manager cleaned up litter!");
+  }
+
+  renderGrid();
+  setTimeout(() => {
+    if (state.manager) state.manager.walking = false;
+  }, 260);
+}
+
+document.addEventListener("keydown", (e) => {
+  const key = e.key.toLowerCase();
+  if (key === "arrowup" || key === "w") {
+    e.preventDefault();
+    moveManager(-1, 0);
+  } else if (key === "arrowdown" || key === "s") {
+    e.preventDefault();
+    moveManager(1, 0);
+  } else if (key === "arrowleft" || key === "a") {
+    e.preventDefault();
+    moveManager(0, -1);
+  } else if (key === "arrowright" || key === "d") {
+    e.preventDefault();
+    moveManager(0, 1);
+  } else if (key === " " || key === "e") {
+    if (!mainMenu.classList.contains("hidden")) return;
+    e.preventDefault();
+    if (state.manager) handleTileClick(state.manager.r, state.manager.c);
+  }
+});
+
+document.querySelectorAll("[data-move]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const [dr, dc] = btn.dataset.move.split(",").map(Number);
+    moveManager(dr, dc);
+  });
+});
+
+document.getElementById("btn-manager-place").addEventListener("click", () => {
+  if (state.manager) handleTileClick(state.manager.r, state.manager.c);
 });
 
 buildToolButtons();
