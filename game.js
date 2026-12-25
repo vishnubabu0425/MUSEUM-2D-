@@ -408,46 +408,54 @@ function gameTick() {
     }
   }
 
-  // Move visitors toward nearby exhibits (avoiding walls)
+  // Move visitors across exhibition areas (avoiding walls)
+  const exhibitSpots = [];
+  for (let r = 0; r < lvl.rows; r++) {
+    for (let c = 0; c < lvl.cols; c++) {
+      const itemKey = state.grid[r][c].item;
+      if (itemKey && CATALOG[itemKey].category === "exhibit") {
+        exhibitSpots.push({ r, c });
+      }
+    }
+  }
+
   for (let i = state.visitors.length - 1; i >= 0; i--) {
     const v = state.visitors[i];
-    let bestR = v.r;
-    let bestC = v.c;
-    let foundExhibit = false;
-
-    for (let dr = -1; dr <= 1 && !foundExhibit; dr++) {
-      for (let dc = -1; dc <= 1 && !foundExhibit; dc++) {
-        const nr = v.r + dr;
-        const nc = v.c + dc;
-        if (nr >= 0 && nr < lvl.rows && nc >= 0 && nc < lvl.cols) {
-          const itemKey = state.grid[nr][nc].item;
-          if (itemKey && CATALOG[itemKey].category === "exhibit" && Math.random() < 0.6) {
-            bestR = nr;
-            bestC = nc;
-            foundExhibit = true;
-          }
-        }
-      }
+    if (!v.target && exhibitSpots.length > 0) {
+      v.target = exhibitSpots[Math.floor(Math.random() * exhibitSpots.length)];
     }
 
-    if (!foundExhibit) {
-      const dr = Math.floor(Math.random() * 3) - 1;
-      const dc = Math.floor(Math.random() * 3) - 1;
-      const nr = Math.max(0, Math.min(lvl.rows - 1, v.r + dr));
-      const nc = Math.max(0, Math.min(lvl.cols - 1, v.c + dc));
-      if (state.grid[nr][nc].type !== "wall") {
-        bestR = nr;
-        bestC = nc;
+    let dr = 0;
+    let dc = 0;
+    if (v.target) {
+      dr = Math.sign(v.target.r - v.r);
+      dc = Math.sign(v.target.c - v.c);
+      if (v.r === v.target.r && v.c === v.target.c) {
+        v.target = exhibitSpots.length > 0 ? exhibitSpots[Math.floor(Math.random() * exhibitSpots.length)] : null;
       }
+    } else {
+      dr = Math.floor(Math.random() * 3) - 1;
+      dc = Math.floor(Math.random() * 3) - 1;
     }
 
-    v.r = bestR;
-    v.c = bestC;
+    const nr = Math.max(0, Math.min(lvl.rows - 1, v.r + dr));
+    const nc = Math.max(0, Math.min(lvl.cols - 1, v.c + dc));
+    if (state.grid[nr][nc].type !== "wall") {
+      v.r = nr;
+      v.c = nc;
+    } else {
+      v.target = null;
+    }
     v.stepsLeft--;
 
     const cell = state.grid[v.r][v.c];
     if (cell.item === "giftshop") {
       state.budget += 10;
+    }
+    if (cell.litter && Math.random() < 0.15) {
+      logEvent("😟 Visitor: \"Ugh, there's litter on the floor!\"");
+    } else if (cell.item && cell.type === "display" && CATALOG[cell.item].category === "exhibit" && Math.random() < 0.12) {
+      logEvent(`😊 Visitor: "Loved the spotlighted ${CATALOG[cell.item].name}!"`);
     }
 
     if (v.stepsLeft <= 0) {
