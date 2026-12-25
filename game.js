@@ -204,6 +204,7 @@ function renderGrid() {
       if (cell.item) {
         const itemData = CATALOG[cell.item];
         tile.textContent = itemData.icon;
+        if (cell.justPlaced) tile.classList.add("just-placed");
         if (itemData.subType) {
           tile.classList.add(`exhibit-${itemData.subType}`);
           tile.title = `${itemData.name} (${itemData.label}) — Click to inspect`;
@@ -319,6 +320,9 @@ function handleTileClick(r, c) {
 
   state.budget -= item.cost;
   cell.item = selectedTool;
+  cell.justPlaced = true;
+  playPlaceSFX();
+  setTimeout(() => { cell.justPlaced = false; }, 380);
   if (item.category === "exhibit") {
     const pts = cell.type === "display" ? 50 : 25;
     state.score += pts;
@@ -724,5 +728,66 @@ document.getElementById("btn-manager-place").addEventListener("click", () => {
   if (state.manager) handleTileClick(state.manager.r, state.manager.c);
 });
 
+// Web Audio API Sound Effects & Ambient Background Music
+let audioCtx = null;
+let musicEnabled = true;
+let musicInterval = null;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+}
+
+function playTone(freq, duration = 0.1, type = "sine", vol = 0.08) {
+  if (!musicEnabled) return;
+  ensureAudio();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+function playClickSFX() {
+  playTone(520, 0.06, "triangle", 0.06);
+}
+
+function playPlaceSFX() {
+  playTone(440, 0.09, "sine", 0.09);
+  setTimeout(() => playTone(660, 0.14, "sine", 0.08), 60);
+}
+
+function startBackgroundMusic() {
+  if (musicInterval) return;
+  const notes = [261.63, 329.63, 392.0, 493.88, 392.0, 329.63];
+  let step = 0;
+  musicInterval = setInterval(() => {
+    if (musicEnabled && mainMenu.classList.contains("hidden") && !state.paused) {
+      playTone(notes[step % notes.length], 0.45, "sine", 0.025);
+      step++;
+    }
+  }, 650);
+}
+
+document.getElementById("btn-music").addEventListener("click", (e) => {
+  musicEnabled = !musicEnabled;
+  e.target.textContent = musicEnabled ? "🔊 Music: On" : "🔇 Music: Off";
+  if (musicEnabled) playClickSFX();
+});
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("button") && e.target.id !== "btn-music") {
+    playClickSFX();
+  }
+});
+
 buildToolButtons();
 selectTool(selectedTool);
+startBackgroundMusic();
