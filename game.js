@@ -25,15 +25,15 @@ const CATALOG = {
 const LEVELS = [
   {
     id: 1,
-    title: "Level 1: The Local History Wing",
+    title: "Level 1: Museum Training Wing",
     cols: 10,
     rows: 7,
     budget: 1500,
     targetSatisfaction: 75,
-    targetVisitors: 15,
-    duration: 90,
-    spawnRate: 0.45,
-    litterRate: 0.12,
+    targetVisitors: 10,
+    duration: null,
+    spawnRate: 0.5,
+    litterRate: 0.08,
     // W = Wall, E = Entrance, D = Display Area, . = Floor
     layout: [
       "WWWWWWWWWW",
@@ -116,7 +116,11 @@ function initLevel(index) {
   document.getElementById("event-log").innerHTML = "";
   document.getElementById("modal").classList.add("hidden");
 
-  logEvent(`Started ${lvl.title}. Place exhibits and amenities!`);
+  if (lvl.duration === null) {
+    logEvent("Training Mode: No time limit! Place exhibits on spotlighted Display Areas to reach 75% Satisfaction.");
+  } else {
+    logEvent(`Started ${lvl.title}. Place exhibits and amenities!`);
+  }
   renderGrid();
   updateHUD();
 
@@ -301,7 +305,9 @@ function handleTileClick(r, c) {
 function gameTick() {
   if (state.paused) return;
   const lvl = LEVELS[currentLevelIndex];
-  state.timeLeft--;
+  if (lvl.duration !== null) {
+    state.timeLeft--;
+  }
 
   // Spawn visitors with diverse characters
   if (Math.random() < lvl.spawnRate) {
@@ -471,7 +477,11 @@ function gameTick() {
   renderGrid();
   updateHUD();
 
-  if (state.timeLeft <= 0) {
+  if (lvl.duration === null) {
+    if (state.satisfaction >= lvl.targetSatisfaction && state.visitorsServed >= lvl.targetVisitors) {
+      endLevel();
+    }
+  } else if (state.timeLeft <= 0) {
     endLevel();
   }
 }
@@ -481,7 +491,7 @@ function updateHUD() {
   document.getElementById("hud-budget").textContent = `$${state.budget.toLocaleString()}`;
   document.getElementById("hud-satisfaction").textContent = `${state.satisfaction}%`;
   document.getElementById("hud-visitors").textContent = `${state.visitorsServed} / ${lvl.targetVisitors}`;
-  document.getElementById("hud-time").textContent = `${state.timeLeft}s`;
+  document.getElementById("hud-time").textContent = lvl.duration === null ? "No Limit" : `${state.timeLeft}s`;
 }
 
 function endLevel() {
