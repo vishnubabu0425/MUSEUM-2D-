@@ -105,6 +105,7 @@ function initLevel(index) {
   state = {
     budget: lvl.budget,
     satisfaction: 70,
+    score: 0,
     visitorsServed: 0,
     timeLeft: lvl.duration,
     ticketPrice: 15,
@@ -318,7 +319,13 @@ function handleTileClick(r, c) {
 
   state.budget -= item.cost;
   cell.item = selectedTool;
-  logEvent(`Placed ${item.name} (-$${item.cost}).`);
+  if (item.category === "exhibit") {
+    const pts = cell.type === "display" ? 50 : 25;
+    state.score += pts;
+    logEvent(`Placed ${item.name} (-$${item.cost}, +${pts} pts).`);
+  } else {
+    logEvent(`Placed ${item.name} (-$${item.cost}).`);
+  }
   evaluateArrangements();
   renderGrid();
   updateHUD();
@@ -351,22 +358,25 @@ function evaluateArrangements() {
   if (!state.bonusesEarned.themed && Object.values(subTypeCounts).some((n) => n >= 2)) {
     state.bonusesEarned.themed = true;
     state.budget += 150;
+    state.score += 150;
     state.satisfaction = Math.min(100, state.satisfaction + 4);
-    logEvent("🏆 Arrangement Bonus [Themed Gallery]: +$150 & +4% Satisfaction!");
+    logEvent("🏆 Arrangement Bonus [Themed Gallery]: +$150, +150 pts & +4% Satisfaction!");
   }
 
   if (!state.bonusesEarned.variety && Object.keys(subTypeCounts).length >= 3) {
     state.bonusesEarned.variety = true;
     state.budget += 200;
+    state.score += 200;
     state.satisfaction = Math.min(100, state.satisfaction + 5);
-    logEvent("🏆 Arrangement Bonus [Curator's Variety]: +$200 & +5% Satisfaction!");
+    logEvent("🏆 Arrangement Bonus [Curator's Variety]: +$200, +200 pts & +5% Satisfaction!");
   }
 
   if (!state.bonusesEarned.hospitality && hospitalityFound) {
     state.bonusesEarned.hospitality = true;
     state.budget += 100;
+    state.score += 100;
     state.satisfaction = Math.min(100, state.satisfaction + 3);
-    logEvent("🏆 Arrangement Bonus [Visitor Hospitality]: +$100 & +3% Satisfaction!");
+    logEvent("🏆 Arrangement Bonus [Visitor Hospitality]: +$100, +100 pts & +3% Satisfaction!");
   }
 }
 
@@ -461,6 +471,7 @@ function gameTick() {
     if (v.stepsLeft <= 0) {
       state.visitors.splice(i, 1);
       state.visitorsServed++;
+      state.score += 10;
     } else {
       cell.visitors++;
       cell.visitorIcon = v.icon;
@@ -577,6 +588,7 @@ function updateHUD() {
   const lvl = LEVELS[currentLevelIndex];
   document.getElementById("hud-budget").textContent = `$${state.budget.toLocaleString()}`;
   document.getElementById("hud-satisfaction").textContent = `${state.satisfaction}%`;
+  document.getElementById("hud-score").textContent = state.score.toLocaleString();
   document.getElementById("hud-visitors").textContent = `${state.visitorsServed} / ${lvl.targetVisitors}`;
   document.getElementById("hud-time").textContent = lvl.duration === null ? "No Limit" : `${state.timeLeft}s`;
 }
@@ -585,12 +597,14 @@ function endLevel() {
   clearInterval(tickTimer);
   const lvl = LEVELS[currentLevelIndex];
   const won = state.satisfaction >= lvl.targetSatisfaction && state.visitorsServed >= lvl.targetVisitors;
+  const satBonus = state.satisfaction >= 90 ? 500 : state.satisfaction >= 80 ? 250 : 0;
+  const finalScore = state.score + satBonus;
 
   const modal = document.getElementById("modal");
   document.getElementById("modal-title").textContent = won ? "🎉 Level Complete!" : "⏳ Day Ended";
   document.getElementById("modal-body").textContent = won
-    ? `Great job! You reached ${state.satisfaction}% satisfaction and served ${state.visitorsServed} visitors.`
-    : `You reached ${state.satisfaction}% satisfaction (goal: ${lvl.targetSatisfaction}%) and served ${state.visitorsServed} visitors (goal: ${lvl.targetVisitors}).`;
+    ? `Great job! Satisfaction: ${state.satisfaction}% · Visitors: ${state.visitorsServed} · Final Score: ${finalScore.toLocaleString()} pts${satBonus ? ` (includes +${satBonus} Satisfaction Bonus!)` : ""}`
+    : `Satisfaction: ${state.satisfaction}% (goal: ${lvl.targetSatisfaction}%) · Visitors: ${state.visitorsServed} (goal: ${lvl.targetVisitors}) · Final Score: ${finalScore.toLocaleString()} pts`;
 
   const nextBtn = document.getElementById("modal-next");
   nextBtn.style.display = won && currentLevelIndex < LEVELS.length - 1 ? "inline-block" : "none";
