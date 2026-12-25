@@ -1,0 +1,333 @@
+const CATALOG = {
+  // Exhibits
+  fossil: { name: "Dino Fossil", icon: "🦴", cost: 300, appeal: 14, category: "exhibit" },
+  vase: { name: "Ancient Vase", icon: "🏺", cost: 200, appeal: 10, category: "exhibit" },
+  painting: { name: "Renaissance Art", icon: "🖼️", cost: 350, appeal: 16, category: "exhibit" },
+  sarcophagus: { name: "Sarcophagus", icon: "⚱️", cost: 450, appeal: 20, category: "exhibit" },
+  rocket: { name: "Space Capsule", icon: "🚀", cost: 600, appeal: 26, category: "exhibit" },
+  // Amenities
+  bench: { name: "Bench", icon: "🪑", cost: 100, appeal: 4, category: "amenity" },
+  restroom: { name: "Restroom", icon: "🚻", cost: 220, appeal: 6, category: "amenity" },
+  kiosk: { name: "Info Kiosk", icon: "ℹ️", cost: 180, appeal: 7, category: "amenity" },
+  giftshop: { name: "Gift Shop", icon: "🛍️", cost: 350, appeal: 5, category: "amenity" },
+  // Staff
+  janitor: { name: "Janitor", icon: "🧹", cost: 250, appeal: 4, category: "staff" },
+  guard: { name: "Security", icon: "🛡️", cost: 300, appeal: 5, category: "staff" },
+  guide: { name: "Tour Guide", icon: "🎓", cost: 320, appeal: 10, category: "staff" },
+};
+
+const LEVELS = [
+  {
+    id: 1,
+    title: "Level 1: The Local History Wing",
+    cols: 10,
+    rows: 7,
+    budget: 1500,
+    targetSatisfaction: 75,
+    targetVisitors: 15,
+    duration: 90,
+    spawnRate: 0.45,
+    litterRate: 0.12,
+  },
+  {
+    id: 2,
+    title: "Level 2: The Grand National Museum",
+    cols: 12,
+    rows: 8,
+    budget: 2200,
+    targetSatisfaction: 85,
+    targetVisitors: 30,
+    duration: 110,
+    spawnRate: 0.65,
+    litterRate: 0.22,
+  },
+];
+
+let currentLevelIndex = 0;
+let state = {};
+let selectedTool = "fossil";
+let tickTimer = null;
+
+function initLevel(index) {
+  currentLevelIndex = index;
+  const lvl = LEVELS[index];
+  state = {
+    budget: lvl.budget,
+    satisfaction: 70,
+    visitorsServed: 0,
+    timeLeft: lvl.duration,
+    ticketPrice: 15,
+    paused: false,
+    grid: Array.from({ length: lvl.rows }, () =>
+      Array.from({ length: lvl.cols }, () => ({ item: null, litter: false, visitors: 0 }))
+    ),
+    visitors: [],
+    entrance: { r: Math.floor(lvl.rows / 2), c: 0 },
+  };
+
+  document.getElementById("level-title").textContent = lvl.title;
+  document.getElementById("goal-banner").innerHTML =
+    `Goal: Reach <strong>${lvl.targetSatisfaction}% Satisfaction</strong> &amp; serve <strong>${lvl.targetVisitors} Visitors</strong>`;
+  document.getElementById("ticket-slider").value = state.ticketPrice;
+  document.getElementById("ticket-value").textContent = `$${state.ticketPrice}`;
+  document.getElementById("event-log").innerHTML = "";
+  document.getElementById("modal").classList.add("hidden");
+
+  logEvent(`Started ${lvl.title}. Place exhibits and amenities!`);
+  renderGrid();
+  updateHUD();
+
+  if (tickTimer) clearInterval(tickTimer);
+  tickTimer = setInterval(gameTick, 1000);
+}
+
+function buildToolButtons() {
+  const containers = {
+    exhibit: document.getElementById("exhibit-tools"),
+    amenity: document.getElementById("amenity-tools"),
+    staff: document.getElementById("staff-tools"),
+  };
+
+  Object.entries(CATALOG).forEach(([key, item]) => {
+    const btn = document.createElement("button");
+    btn.className = "tool-btn" + (key === selectedTool ? " active" : "");
+    btn.dataset.tool = key;
+    btn.innerHTML = `<span>${item.icon} ${item.name}</span><span>$${item.cost}</span>`;
+    btn.addEventListener("click", () => selectTool(key));
+    containers[item.category].appendChild(btn);
+  });
+
+  document.querySelector('[data-tool="demolish"]').addEventListener("click", () => selectTool("demolish"));
+}
+
+function selectTool(toolKey) {
+  selectedTool = toolKey;
+  document.querySelectorAll(".tool-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tool === toolKey);
+  });
+}
+
+function renderGrid() {
+  const lvl = LEVELS[currentLevelIndex];
+  const gridEl = document.getElementById("museum-grid");
+  gridEl.style.gridTemplateColumns = `repeat(${lvl.cols}, 56px)`;
+  gridEl.innerHTML = "";
+
+  for (let r = 0; r < lvl.rows; r++) {
+    for (let c = 0; c < lvl.cols; c++) {
+      const cell = state.grid[r][c];
+      const tile = document.createElement("div");
+      tile.className = "tile";
+      const isEntrance = r === state.entrance.r && c === state.entrance.c;
+      if (isEntrance) {
+        tile.classList.add("entrance");
+        tile.textContent = "🚪";
+      } else if (cell.item) {
+        tile.textContent = CATALOG[cell.item].icon;
+      }
+
+      if (cell.litter) {
+        const l = document.createElement("span");
+        l.className = "litter-badge";
+        l.textContent = "🧹";
+        tile.appendChild(l);
+      }
+
+      if (cell.visitors > 0) {
+        const v = document.createElement("span");
+        v.className = "visitors-badge";
+        v.textContent = `🧑${cell.visitors > 1 ? cell.visitors : ""}`;
+        tile.appendChild(v);
+      }
+
+      tile.addEventListener("click", () => handleTileClick(r, c));
+      gridEl.appendChild(tile);
+    }
+  }
+}
+
+function handleTileClick(r, c) {
+  if (r === state.entrance.r && c === state.entrance.c) return;
+  const cell = state.grid[r][c];
+
+  if (cell.litter) {
+    cell.litter = false;
+    logEvent("Cleaned up litter.");
+    renderGrid();
+    return;
+  }
+
+  if (selectedTool === "demolish") {
+    if (cell.item) {
+      const refund = Math.floor(CATALOG[cell.item].cost * 0.5);
+      state.budget += refund;
+      logEvent(`Removed ${CATALOG[cell.item].name} (+$${refund}).`);
+      cell.item = null;
+      renderGrid();
+      updateHUD();
+    }
+    return;
+  }
+
+  const item = CATALOG[selectedTool];
+  if (!item || cell.item) return;
+
+  if (state.budget < item.cost) {
+    logEvent(`Not enough budget for ${item.name} ($${item.cost}).`);
+    return;
+  }
+
+  state.budget -= item.cost;
+  cell.item = selectedTool;
+  logEvent(`Placed ${item.name} (-$${item.cost}).`);
+  renderGrid();
+  updateHUD();
+}
+
+function gameTick() {
+  if (state.paused) return;
+  const lvl = LEVELS[currentLevelIndex];
+  state.timeLeft--;
+
+  // Spawn visitors
+  if (Math.random() < lvl.spawnRate) {
+    state.visitors.push({
+      r: state.entrance.r,
+      c: state.entrance.c,
+      stepsLeft: 8 + Math.floor(Math.random() * 6),
+    });
+    state.budget += state.ticketPrice;
+  }
+
+  // Clear visitor counts on grid
+  for (let r = 0; r < lvl.rows; r++) {
+    for (let c = 0; c < lvl.cols; c++) {
+      state.grid[r][c].visitors = 0;
+    }
+  }
+
+  // Move visitors
+  for (let i = state.visitors.length - 1; i >= 0; i--) {
+    const v = state.visitors[i];
+    const dr = Math.floor(Math.random() * 3) - 1;
+    const dc = Math.floor(Math.random() * 3) - 1;
+    v.r = Math.max(0, Math.min(lvl.rows - 1, v.r + dr));
+    v.c = Math.max(0, Math.min(lvl.cols - 1, v.c + dc));
+    v.stepsLeft--;
+
+    const cell = state.grid[v.r][v.c];
+    if (cell.item === "giftshop") {
+      state.budget += 10;
+    }
+
+    if (v.stepsLeft <= 0) {
+      state.visitors.splice(i, 1);
+      state.visitorsServed++;
+    } else {
+      cell.visitors++;
+    }
+  }
+
+  // Litter & Janitor logic
+  let janitorCount = 0;
+  let exhibitCount = 0;
+  let totalAppeal = 0;
+  let litterCount = 0;
+
+  for (let r = 0; r < lvl.rows; r++) {
+    for (let c = 0; c < lvl.cols; c++) {
+      const cell = state.grid[r][c];
+      if (cell.item === "janitor") janitorCount++;
+      if (cell.item) {
+        totalAppeal += CATALOG[cell.item].appeal;
+        if (CATALOG[cell.item].category === "exhibit") exhibitCount++;
+      }
+      if (cell.litter) litterCount++;
+    }
+  }
+
+  if (state.visitors.length > 0 && Math.random() < lvl.litterRate) {
+    const rr = Math.floor(Math.random() * lvl.rows);
+    const cc = Math.floor(Math.random() * lvl.cols);
+    if (!(rr === state.entrance.r && cc === state.entrance.c)) {
+      state.grid[rr][cc].litter = true;
+    }
+  }
+
+  if (janitorCount > 0 && litterCount > 0) {
+    for (let r = 0; r < lvl.rows && janitorCount > 0; r++) {
+      for (let c = 0; c < lvl.cols && janitorCount > 0; c++) {
+        if (state.grid[r][c].litter) {
+          state.grid[r][c].litter = false;
+          janitorCount--;
+        }
+      }
+    }
+  }
+
+  // Calculate satisfaction
+  const pricePenalty = Math.max(0, state.ticketPrice - 15) * 1.2;
+  const priceBonus = state.ticketPrice <= 10 ? 5 : 0;
+  const litterPenalty = litterCount * 4;
+  const targetSat = Math.max(
+    10,
+    Math.min(100, 45 + totalAppeal * 0.6 + exhibitCount * 2 + priceBonus - pricePenalty - litterPenalty)
+  );
+  state.satisfaction = Math.round(state.satisfaction * 0.7 + targetSat * 0.3);
+
+  renderGrid();
+  updateHUD();
+
+  if (state.timeLeft <= 0) {
+    endLevel();
+  }
+}
+
+function updateHUD() {
+  const lvl = LEVELS[currentLevelIndex];
+  document.getElementById("hud-budget").textContent = `$${state.budget.toLocaleString()}`;
+  document.getElementById("hud-satisfaction").textContent = `${state.satisfaction}%`;
+  document.getElementById("hud-visitors").textContent = `${state.visitorsServed} / ${lvl.targetVisitors}`;
+  document.getElementById("hud-time").textContent = `${state.timeLeft}s`;
+}
+
+function endLevel() {
+  clearInterval(tickTimer);
+  const lvl = LEVELS[currentLevelIndex];
+  const won = state.satisfaction >= lvl.targetSatisfaction && state.visitorsServed >= lvl.targetVisitors;
+
+  const modal = document.getElementById("modal");
+  document.getElementById("modal-title").textContent = won ? "🎉 Level Complete!" : "⏳ Day Ended";
+  document.getElementById("modal-body").textContent = won
+    ? `Great job! You reached ${state.satisfaction}% satisfaction and served ${state.visitorsServed} visitors.`
+    : `You reached ${state.satisfaction}% satisfaction (goal: ${lvl.targetSatisfaction}%) and served ${state.visitorsServed} visitors (goal: ${lvl.targetVisitors}).`;
+
+  const nextBtn = document.getElementById("modal-next");
+  nextBtn.style.display = won && currentLevelIndex < LEVELS.length - 1 ? "inline-block" : "none";
+  modal.classList.remove("hidden");
+}
+
+function logEvent(msg) {
+  const ul = document.getElementById("event-log");
+  const li = document.createElement("li");
+  li.textContent = msg;
+  ul.prepend(li);
+  if (ul.children.length > 25) ul.removeChild(ul.lastChild);
+}
+
+document.getElementById("ticket-slider").addEventListener("input", (e) => {
+  state.ticketPrice = Number(e.target.value);
+  document.getElementById("ticket-value").textContent = `$${state.ticketPrice}`;
+});
+
+document.getElementById("btn-pause").addEventListener("click", () => {
+  state.paused = !state.paused;
+  document.getElementById("btn-pause").textContent = state.paused ? "▶ Resume" : "⏸ Pause";
+});
+
+document.getElementById("btn-restart").addEventListener("click", () => initLevel(currentLevelIndex));
+document.getElementById("modal-retry").addEventListener("click", () => initLevel(currentLevelIndex));
+document.getElementById("modal-next").addEventListener("click", () => initLevel(currentLevelIndex + 1));
+
+buildToolButtons();
+initLevel(0);

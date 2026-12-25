@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MUSEUM GAME — Museum Manager Simulation</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🏛️</span>
+      <div>
+        <h1>MUSEUM GAME</h1>
+        <p class="subtitle" id="level-title">Level 1: The Local History Wing</p>
+      </div>
+    </div>
+
+    <div class="hud">
+      <div class="stat-pill">
+        <span class="label">Budget</span>
+        <span class="value" id="hud-budget">$1,500</span>
+      </div>
+      <div class="stat-pill">
+        <span class="label">Satisfaction</span>
+        <span class="value" id="hud-satisfaction">70%</span>
+      </div>
+      <div class="stat-pill">
+        <span class="label">Visitors</span>
+        <span class="value" id="hud-visitors">0 / 15</span>
+      </div>
+      <div class="stat-pill">
+        <span class="label">Time Left</span>
+        <span class="value" id="hud-time">90s</span>
+      </div>
+      <div class="controls">
+        <button id="btn-pause" class="btn secondary">⏸ Pause</button>
+        <button id="btn-restart" class="btn secondary">↺ Restart</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <section class="panel">
+        <h2>Exhibits</h2>
+        <div class="tool-list" id="exhibit-tools"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Amenities</h2>
+        <div class="tool-list" id="amenity-tools"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Staff</h2>
+        <div class="tool-list" id="staff-tools"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Ticket Price</h2>
+        <div class="ticket-control">
+          <input type="range" id="ticket-slider" min="5" max="40" value="15" />
+          <span id="ticket-value">$15</span>
+        </div>
+        <p class="hint">Lower prices boost satisfaction; higher prices earn more.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Tools</h2>
+        <button class="tool-btn" data-tool="demolish">🗑️ Remove Item (50% refund)</button>
+      </section>
+    </aside>
+
+    <section class="board-area">
+      <div class="goal-banner" id="goal-banner">
+        Goal: Reach <strong>75% Satisfaction</strong> &amp; serve <strong>15 Visitors</strong>
+      </div>
+      <div id="museum-grid" class="museum-grid"></div>
+      <div class="legend">
+        <span>🚪 Entrance</span>
+        <span>🧑 Visitor</span>
+        <span>🧹 Litter (click to clean or hire Janitor)</span>
+      </div>
+    </section>
+
+    <aside class="log-panel">
+      <h2>Curator Log</h2>
+      <ul id="event-log"></ul>
+    </aside>
+  </main>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-card">
+      <h2 id="modal-title">Level Complete!</h2>
+      <p id="modal-body"></p>
+      <div class="modal-actions">
+        <button id="modal-next" class="btn primary">Next Level</button>
+        <button id="modal-retry" class="btn secondary">Replay Level</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
