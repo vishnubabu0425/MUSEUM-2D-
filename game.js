@@ -34,6 +34,9 @@ const LEVELS = [
     duration: null,
     spawnRate: 0.5,
     litterRate: 0.08,
+    obstacles: [
+      { r: 2, c: 2, dr: 0, dc: 1, minC: 2, maxC: 7 },
+    ],
     // W = Wall, E = Entrance, D = Display Area, . = Floor
     layout: [
       "WWWWWWWWWW",
@@ -56,6 +59,10 @@ const LEVELS = [
     duration: 110,
     spawnRate: 0.72,
     litterRate: 0.24,
+    obstacles: [
+      { r: 2, c: 2, dr: 0, dc: 1, minC: 2, maxC: 6 },
+      { r: 5, c: 6, dr: 0, dc: -1, minC: 2, maxC: 6 },
+    ],
     layout: [
       "WWWWWWWWWWWW",
       "W.D..D.W.D.W",
@@ -106,6 +113,7 @@ function initLevel(index) {
     visitors: [],
     entrance,
     manager: { r: entrance.r, c: entrance.c + 1, walking: false },
+    obstacles: (lvl.obstacles || []).map((o) => ({ ...o })),
   };
 
   document.getElementById("level-title").textContent = lvl.title;
@@ -222,6 +230,14 @@ function renderGrid() {
         tile.appendChild(m);
       }
 
+      if (state.obstacles && state.obstacles.some((o) => o.r === r && o.c === c)) {
+        const obs = document.createElement("span");
+        obs.className = "obstacle-badge";
+        obs.textContent = "🚧";
+        obs.title = "Moving Maintenance Cart — Blocks placement while passing";
+        tile.appendChild(obs);
+      }
+
       if (movingItem && movingItem.r === r && movingItem.c === c) {
         tile.classList.add("moving-source");
       }
@@ -235,6 +251,10 @@ function renderGrid() {
 function handleTileClick(r, c) {
   const cell = state.grid[r][c];
   if (cell.type === "wall" || cell.type === "entrance") return;
+  if (state.obstacles && state.obstacles.some((o) => o.r === r && o.c === c)) {
+    logEvent("🚧 Maintenance Cart is passing through—wait a moment to place here!");
+    return;
+  }
 
   if (cell.litter) {
     cell.litter = false;
@@ -307,6 +327,17 @@ function gameTick() {
   const lvl = LEVELS[currentLevelIndex];
   if (lvl.duration !== null) {
     state.timeLeft--;
+  }
+
+  // Move patrolling obstacles continuously
+  if (state.obstacles) {
+    state.obstacles.forEach((o) => {
+      const nc = o.c + o.dc;
+      if (nc < o.minC || nc > o.maxC) {
+        o.dc *= -1;
+      }
+      o.c += o.dc;
+    });
   }
 
   // Spawn visitors with diverse characters
