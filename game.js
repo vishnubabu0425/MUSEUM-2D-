@@ -28,6 +28,16 @@ const LEVELS = [
     duration: 90,
     spawnRate: 0.45,
     litterRate: 0.12,
+    // W = Wall, E = Entrance, D = Display Area, . = Floor
+    layout: [
+      "WWWWWWWWWW",
+      "W..D..D..W",
+      "W........W",
+      "E..W..W..W",
+      "W........W",
+      "W..D..D..W",
+      "WWWWWWWWWW",
+    ],
   },
   {
     id: 2,
@@ -40,6 +50,16 @@ const LEVELS = [
     duration: 110,
     spawnRate: 0.65,
     litterRate: 0.22,
+    layout: [
+      "WWWWWWWWWWWW",
+      "W.D..D.W.D.W",
+      "W......W...W",
+      "E..WW......W",
+      "W..WW......W",
+      "W......W...W",
+      "W.D..D.W.D.W",
+      "WWWWWWWWWWWW",
+    ],
   },
 ];
 
@@ -51,6 +71,21 @@ let tickTimer = null;
 function initLevel(index) {
   currentLevelIndex = index;
   const lvl = LEVELS[index];
+  let entrance = { r: Math.floor(lvl.rows / 2), c: 0 };
+  const grid = Array.from({ length: lvl.rows }, (_, r) =>
+    Array.from({ length: lvl.cols }, (_, c) => {
+      const ch = lvl.layout[r][c];
+      let type = "floor";
+      if (ch === "W") type = "wall";
+      else if (ch === "D") type = "display";
+      else if (ch === "E") {
+        type = "entrance";
+        entrance = { r, c };
+      }
+      return { type, item: null, litter: false, visitors: 0 };
+    })
+  );
+
   state = {
     budget: lvl.budget,
     satisfaction: 70,
@@ -58,11 +93,9 @@ function initLevel(index) {
     timeLeft: lvl.duration,
     ticketPrice: 15,
     paused: false,
-    grid: Array.from({ length: lvl.rows }, () =>
-      Array.from({ length: lvl.cols }, () => ({ item: null, litter: false, visitors: 0 }))
-    ),
+    grid,
     visitors: [],
-    entrance: { r: Math.floor(lvl.rows / 2), c: 0 },
+    entrance,
   };
 
   document.getElementById("level-title").textContent = lvl.title;
@@ -117,12 +150,13 @@ function renderGrid() {
     for (let c = 0; c < lvl.cols; c++) {
       const cell = state.grid[r][c];
       const tile = document.createElement("div");
-      tile.className = "tile";
-      const isEntrance = r === state.entrance.r && c === state.entrance.c;
-      if (isEntrance) {
-        tile.classList.add("entrance");
+      tile.className = `tile ${cell.type}`;
+      if (cell.type === "entrance") {
         tile.textContent = "🚪";
-      } else if (cell.item) {
+      } else if (cell.type === "display" && !cell.item) {
+        tile.title = "Display Area (+25% Exhibit Appeal)";
+      }
+      if (cell.item) {
         tile.textContent = CATALOG[cell.item].icon;
       }
 
@@ -147,8 +181,8 @@ function renderGrid() {
 }
 
 function handleTileClick(r, c) {
-  if (r === state.entrance.r && c === state.entrance.c) return;
   const cell = state.grid[r][c];
+  if (cell.type === "wall" || cell.type === "entrance") return;
 
   if (cell.litter) {
     cell.litter = false;
@@ -206,13 +240,17 @@ function gameTick() {
     }
   }
 
-  // Move visitors
+  // Move visitors (avoiding walls)
   for (let i = state.visitors.length - 1; i >= 0; i--) {
     const v = state.visitors[i];
     const dr = Math.floor(Math.random() * 3) - 1;
     const dc = Math.floor(Math.random() * 3) - 1;
-    v.r = Math.max(0, Math.min(lvl.rows - 1, v.r + dr));
-    v.c = Math.max(0, Math.min(lvl.cols - 1, v.c + dc));
+    const nr = Math.max(0, Math.min(lvl.rows - 1, v.r + dr));
+    const nc = Math.max(0, Math.min(lvl.cols - 1, v.c + dc));
+    if (state.grid[nr][nc].type !== "wall") {
+      v.r = nr;
+      v.c = nc;
+    }
     v.stepsLeft--;
 
     const cell = state.grid[v.r][v.c];
@@ -239,7 +277,8 @@ function gameTick() {
       const cell = state.grid[r][c];
       if (cell.item === "janitor") janitorCount++;
       if (cell.item) {
-        totalAppeal += CATALOG[cell.item].appeal;
+        const bonus = cell.type === "display" && CATALOG[cell.item].category === "exhibit" ? 1.25 : 1;
+        totalAppeal += CATALOG[cell.item].appeal * bonus;
         if (CATALOG[cell.item].category === "exhibit") exhibitCount++;
       }
       if (cell.litter) litterCount++;

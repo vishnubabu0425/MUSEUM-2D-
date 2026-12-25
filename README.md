@@ -28,3 +28,26 @@ The player manages the museum's layout, finances, and operations:
    - **Grid:** 12 × 8 tiles | **Starting Budget:** \$2,200
    - **Goal:** Reach **85% Visitor Satisfaction** and serve **30 Visitors** before the day ends.
    - **Focus:** Managing higher foot traffic, litter, security, and multi-wing layouts.
+
+---
+
+# Phase 2 — Game Environment Design
+
+## 1. 2D Museum Environment
+- **Visual Theme:** Warm classical-meets-modern gallery aesthetic with a deep architectural backdrop, polished marble/parquet floors, stone perimeter & partition walls, and spotlighted display pedestals.
+- **Tile Types:**
+  - `wall`: Structural museum walls with trim/molding (non-walkable, non-buildable).
+  - `floor`: Polished gallery floor tiles for visitor movement, amenities, and staff.
+  - `display`: Designated velvet-spotlight display areas that grant a **+25% appeal bonus** to exhibits placed on them.
+  - `entrance`: Main museum double-door entry where visitors arrive.
+
+## 2. Planned Level Layouts
+- **Level 1: The Local History Wing (10 × 7)**
+  - **West Lobby:** Entrance & ticket/info zone.
+  - **Central History Gallery:** 4 spotlighted display areas for core exhibits.
+  - **East Amenity Alcove:** Space for benches, restroom, and gift shop.
+- **Level 2: The Grand National Museum (12 × 8)**
+  - **Grand Atrium:** Central entrance hall with dividing partition walls.
+  - **North Wing (Fossil & Ancient Hall):** 4 display pedestals.
+  - **South Wing (Fine Art & Space Hall):** 4 display pedestals.
+  - **East Service & Shop Wing:** High-traffic amenity and staff zone.

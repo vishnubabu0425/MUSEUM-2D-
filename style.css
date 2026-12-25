@@ -20,7 +20,10 @@
 
 body {
   font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-  background: var(--bg);
+  background:
+    radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.12), transparent 45%),
+    radial-gradient(circle at 80% 15%, rgba(56, 189, 248, 0.10), transparent 40%),
+    linear-gradient(160deg, #0b1120 0%, #162032 50%, #1a1829 100%);
   color: var(--text);
   min-height: 100vh;
   display: flex;
@@ -207,18 +210,20 @@ body {
 
 .museum-grid {
   display: grid;
-  gap: 4px;
-  background: var(--panel);
-  padding: 10px;
-  border-radius: 12px;
-  border: 1px solid var(--panel-border);
+  gap: 3px;
+  background: #1e1b18;
+  padding: 12px;
+  border-radius: 14px;
+  border: 3px solid #78654b;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(245, 158, 11, 0.08);
 }
 
 .tile {
   width: 56px;
   height: 56px;
-  background: var(--tile);
-  border-radius: 6px;
+  background: linear-gradient(135deg, #2d3748 0%, #242e3d 100%);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -235,8 +240,29 @@ body {
   transform: scale(1.03);
 }
 
+.tile.wall {
+  background: repeating-linear-gradient(
+    45deg,
+    #3f3a34,
+    #3f3a34 6px,
+    #332e29 6px,
+    #332e29 12px
+  );
+  border: 1px solid #574f45;
+  cursor: default;
+}
+
+.tile.wall:hover {
+  transform: none;
+}
+
+.tile.display {
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.22) 0%, #2b241d 75%);
+  border: 1px dashed #d97706;
+}
+
 .tile.entrance {
-  background: #1e3a5f;
+  background: linear-gradient(135deg, #1e3a5f 0%, #172554 100%);
   border: 1px dashed #60a5fa;
 }
 
