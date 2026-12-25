@@ -145,6 +145,21 @@ function selectTool(toolKey) {
   document.querySelectorAll(".tool-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.tool === toolKey);
   });
+
+  const iconEl = document.querySelector(".selected-icon");
+  const nameEl = document.getElementById("selected-name");
+  const metaEl = document.getElementById("selected-meta");
+  if (toolKey === "demolish") {
+    iconEl.textContent = "🗑️";
+    nameEl.textContent = "Remove Item";
+    metaEl.textContent = "Refunds 50% of item cost";
+  } else if (CATALOG[toolKey]) {
+    const item = CATALOG[toolKey];
+    iconEl.textContent = item.icon;
+    nameEl.textContent = item.name;
+    const typeLabel = item.label || item.category.toUpperCase();
+    metaEl.textContent = `${typeLabel} · $${item.cost} · +${item.appeal} Appeal`;
+  }
 }
 
 function renderGrid() {
@@ -488,3 +503,4 @@ document.getElementById("btn-manager-place").addEventListener("click", () => {
 });
 
 buildToolButtons();
+selectTool(selectedTool);

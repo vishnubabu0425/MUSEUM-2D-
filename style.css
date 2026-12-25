@@ -174,7 +174,27 @@ body {
 
 .tool-btn.active {
   border-color: var(--accent);
-  background: rgba(245, 158, 11, 0.15);
+  background: rgba(245, 158, 11, 0.22);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+  font-weight: 600;
+}
+
+.selected-panel {
+  border-color: var(--accent);
+}
+
+.selected-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg);
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+}
+
+.selected-icon {
+  font-size: 1.6rem;
 }
 
 .ticket-control {
