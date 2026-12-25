@@ -1,10 +1,16 @@
 const CATALOG = {
-  // Exhibits
-  fossil: { name: "Dino Fossil", icon: "🦴", cost: 300, appeal: 14, category: "exhibit" },
-  vase: { name: "Ancient Vase", icon: "🏺", cost: 200, appeal: 10, category: "exhibit" },
-  painting: { name: "Renaissance Art", icon: "🖼️", cost: 350, appeal: 16, category: "exhibit" },
-  sarcophagus: { name: "Sarcophagus", icon: "⚱️", cost: 450, appeal: 20, category: "exhibit" },
-  rocket: { name: "Space Capsule", icon: "🚀", cost: 600, appeal: 26, category: "exhibit" },
+  // Paintings
+  painting: { name: "Renaissance Art", icon: "🖼️", cost: 350, appeal: 16, category: "exhibit", subType: "painting", label: "Painting", fact: "Oil on canvas from the 15th-century Florentine school." },
+  abstract: { name: "Modern Abstract", icon: "🎨", cost: 280, appeal: 13, category: "exhibit", subType: "painting", label: "Painting", fact: "Bold geometric brushwork celebrating 20th-century expressionism." },
+  // Sculptures
+  statue: { name: "Marble Statue", icon: "🗿", cost: 400, appeal: 18, category: "exhibit", subType: "sculpture", label: "Sculpture", fact: "Hand-carved classical marble figure on a limestone plinth." },
+  bust: { name: "Bronze Bust", icon: "🏛️", cost: 320, appeal: 15, category: "exhibit", subType: "sculpture", label: "Sculpture", fact: "Cast bronze portrait of an ancient civic philosopher." },
+  // Historical Objects
+  fossil: { name: "Dino Fossil", icon: "🦴", cost: 300, appeal: 14, category: "exhibit", subType: "historical", label: "Historical Object", fact: "68-million-year-old Tyrannosaurid femur specimen." },
+  rocket: { name: "Space Capsule", icon: "🚀", cost: 600, appeal: 26, category: "exhibit", subType: "historical", label: "Historical Object", fact: "Orbital re-entry module from the early spaceflight era." },
+  // Ancient Artifacts
+  vase: { name: "Ancient Vase", icon: "🏺", cost: 200, appeal: 10, category: "exhibit", subType: "artifact", label: "Ancient Artifact", fact: "Terracotta amphora featuring red-figure mythological scenes." },
+  sarcophagus: { name: "Sarcophagus", icon: "⚱️", cost: 450, appeal: 20, category: "exhibit", subType: "artifact", label: "Ancient Artifact", fact: "Gilded cedar funerary vessel inscribed with hieroglyphs." },
   // Amenities
   bench: { name: "Bench", icon: "🪑", cost: 100, appeal: 4, category: "amenity" },
   restroom: { name: "Restroom", icon: "🚻", cost: 220, appeal: 6, category: "amenity" },
@@ -158,7 +164,12 @@ function renderGrid() {
         tile.title = "Display Area (+25% Exhibit Appeal)";
       }
       if (cell.item) {
-        tile.textContent = CATALOG[cell.item].icon;
+        const itemData = CATALOG[cell.item];
+        tile.textContent = itemData.icon;
+        if (itemData.subType) {
+          tile.classList.add(`exhibit-${itemData.subType}`);
+          tile.title = `${itemData.name} (${itemData.label}) — Click to inspect`;
+        }
       }
 
       if (cell.litter) {
@@ -212,7 +223,16 @@ function handleTileClick(r, c) {
   }
 
   const item = CATALOG[selectedTool];
-  if (!item || cell.item) return;
+  if (cell.item) {
+    const placed = CATALOG[cell.item];
+    if (placed.category === "exhibit") {
+      state.satisfaction = Math.min(100, state.satisfaction + 1);
+      logEvent(`🔍 [${placed.label}] ${placed.name}: ${placed.fact} (+1% Satisfaction)`);
+      updateHUD();
+    }
+    return;
+  }
+  if (!item) return;
 
   if (state.budget < item.cost) {
     logEvent(`Not enough budget for ${item.name} ($${item.cost}).`);
