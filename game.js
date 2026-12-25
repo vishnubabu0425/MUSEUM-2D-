@@ -72,6 +72,7 @@ const LEVELS = [
 let currentLevelIndex = 0;
 let state = {};
 let selectedTool = "fossil";
+let movingItem = null;
 let tickTimer = null;
 
 function initLevel(index) {
@@ -137,11 +138,13 @@ function buildToolButtons() {
     containers[item.category].appendChild(btn);
   });
 
+  document.querySelector('[data-tool="move"]').addEventListener("click", () => selectTool("move"));
   document.querySelector('[data-tool="demolish"]').addEventListener("click", () => selectTool("demolish"));
 }
 
 function selectTool(toolKey) {
   selectedTool = toolKey;
+  movingItem = null;
   document.querySelectorAll(".tool-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.tool === toolKey);
   });
@@ -149,7 +152,11 @@ function selectTool(toolKey) {
   const iconEl = document.querySelector(".selected-icon");
   const nameEl = document.getElementById("selected-name");
   const metaEl = document.getElementById("selected-meta");
-  if (toolKey === "demolish") {
+  if (toolKey === "move") {
+    iconEl.textContent = "✋";
+    nameEl.textContent = "Move Item";
+    metaEl.textContent = "Click an item, then click an empty tile";
+  } else if (toolKey === "demolish") {
     iconEl.textContent = "🗑️";
     nameEl.textContent = "Remove Item";
     metaEl.textContent = "Refunds 50% of item cost";
@@ -208,6 +215,10 @@ function renderGrid() {
         tile.appendChild(m);
       }
 
+      if (movingItem && movingItem.r === r && movingItem.c === c) {
+        tile.classList.add("moving-source");
+      }
+
       tile.addEventListener("click", () => handleTileClick(r, c));
       gridEl.appendChild(tile);
     }
@@ -222,6 +233,29 @@ function handleTileClick(r, c) {
     cell.litter = false;
     logEvent("Cleaned up litter.");
     renderGrid();
+    return;
+  }
+
+  if (selectedTool === "move") {
+    if (!movingItem) {
+      if (cell.item) {
+        movingItem = { key: cell.item, r, c };
+        document.getElementById("selected-name").textContent = `Moving: ${CATALOG[cell.item].name}`;
+        document.getElementById("selected-meta").textContent = "Click any empty floor or Display Area";
+        renderGrid();
+      }
+    } else {
+      if (cell.item) {
+        logEvent("Cannot place here: tile is already occupied.");
+        return;
+      }
+      state.grid[movingItem.r][movingItem.c].item = null;
+      cell.item = movingItem.key;
+      logEvent(`Moved ${CATALOG[movingItem.key].name}.`);
+      movingItem = null;
+      selectTool("move");
+      renderGrid();
+    }
     return;
   }
 

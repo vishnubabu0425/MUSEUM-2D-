@@ -260,6 +260,11 @@ body {
   transform: scale(1.03);
 }
 
+.tile.moving-source {
+  outline: 2px solid var(--accent);
+  animation: manager-idle 0.8s ease-in-out infinite;
+}
+
 .tile.wall {
   background: repeating-linear-gradient(
     45deg,
