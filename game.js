@@ -50,18 +50,18 @@ const LEVELS = [
     title: "Level 2: The Grand National Museum",
     cols: 12,
     rows: 8,
-    budget: 2200,
+    budget: 2400,
     targetSatisfaction: 85,
     targetVisitors: 30,
     duration: 110,
-    spawnRate: 0.65,
-    litterRate: 0.22,
+    spawnRate: 0.72,
+    litterRate: 0.24,
     layout: [
       "WWWWWWWWWWWW",
       "W.D..D.W.D.W",
       "W......W...W",
-      "E..WW......W",
-      "W..WW......W",
+      "E..WW....D.W",
+      "W..WW....D.W",
       "W......W...W",
       "W.D..D.W.D.W",
       "WWWWWWWWWWWW",
@@ -119,7 +119,7 @@ function initLevel(index) {
   if (lvl.duration === null) {
     logEvent("Training Mode: No time limit! Place exhibits on spotlighted Display Areas to reach 75% Satisfaction.");
   } else {
-    logEvent(`Started ${lvl.title}. Place exhibits and amenities!`);
+    logEvent(`Timed Challenge (${lvl.duration}s): Manage 8 Display Areas, high visitor traffic, and litter to reach ${lvl.targetSatisfaction}% Satisfaction!`);
   }
   renderGrid();
   updateHUD();
