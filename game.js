@@ -412,15 +412,61 @@ function gameTick() {
     }
   }
 
-  // Calculate satisfaction
+  // Calculate satisfaction based on arrangement, variety, cleanliness, and price
+  let displayBonusCount = 0;
+  let crowdedCount = 0;
+  for (let r = 0; r < lvl.rows; r++) {
+    for (let c = 0; c < lvl.cols; c++) {
+      const cell = state.grid[r][c];
+      if (cell.item && CATALOG[cell.item].category === "exhibit") {
+        if (cell.type === "display") displayBonusCount++;
+        // Check if exhibit is crowded (2+ adjacent exhibits)
+        let adjExhibits = 0;
+        [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([dr, dc]) => {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < lvl.rows && nc >= 0 && nc < lvl.cols) {
+            const adj = state.grid[nr][nc].item;
+            if (adj && CATALOG[adj].category === "exhibit") adjExhibits++;
+          }
+        });
+        if (adjExhibits >= 2) crowdedCount++;
+      }
+    }
+  }
+
   const pricePenalty = Math.max(0, state.ticketPrice - 15) * 1.2;
   const priceBonus = state.ticketPrice <= 10 ? 5 : 0;
   const litterPenalty = litterCount * 4;
+  const arrangementBonus = displayBonusCount * 3;
+  const crowdPenalty = crowdedCount * 4;
+
   const targetSat = Math.max(
     10,
-    Math.min(100, 45 + totalAppeal * 0.6 + exhibitCount * 2 + priceBonus - pricePenalty - litterPenalty)
+    Math.min(
+      100,
+      45 + totalAppeal * 0.6 + exhibitCount * 2 + arrangementBonus + priceBonus - pricePenalty - litterPenalty - crowdPenalty
+    )
   );
   state.satisfaction = Math.round(state.satisfaction * 0.7 + targetSat * 0.3);
+
+  // Update live Visitor Feedback
+  const feedbackEl = document.querySelector("#visitor-feedback span");
+  if (feedbackEl) {
+    if (litterCount >= 3) {
+      feedbackEl.textContent = '"Too much litter on the floor! Please hire a Janitor."';
+    } else if (crowdedCount > 0) {
+      feedbackEl.textContent = '"Some exhibits are crammed together—give them space!"';
+    } else if (pricePenalty > 8) {
+      feedbackEl.textContent = '"Tickets feel a bit pricey for this gallery."';
+    } else if (displayBonusCount >= 2) {
+      feedbackEl.textContent = '"The spotlighted Display Areas look amazing!"';
+    } else if (exhibitCount === 0) {
+      feedbackEl.textContent = '"We need more exhibits to see!"';
+    } else {
+      feedbackEl.textContent = '"Lovely museum layout—enjoying the tour!"';
+    }
+  }
 
   renderGrid();
   updateHUD();

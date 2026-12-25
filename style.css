@@ -228,6 +228,16 @@ body {
   font-size: 0.9rem;
 }
 
+.feedback-banner {
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid #475569;
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
 .museum-grid {
   display: grid;
   gap: 3px;
